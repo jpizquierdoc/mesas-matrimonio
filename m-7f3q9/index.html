@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encuentra tu mesa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#faf7f2; --ink:#2b2a27; --muted:#7a7468; --line:#e3dccf;
+    --accent:#2f4a3a; --gold:#b38a3c; --card:#ffffff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-size:19px}
+  .wrap{max-width:560px;margin:0 auto;padding:36px 20px 40px;min-height:100vh;display:flex;flex-direction:column}
+  header{text-align:center}
+  .script{font-family:'Pinyon Script','Snell Roundhand',cursive;font-size:44px;line-height:1.1;color:var(--gold);margin:0}
+  h1{font-weight:500;font-size:30px;letter-spacing:.14em;text-transform:uppercase;margin:10px 0 6px}
+  .meta{color:var(--muted);font-size:18px;letter-spacing:.04em}
+  hr{border:0;border-top:1px solid var(--line);margin:22px auto;width:70%}
+  .label{text-align:center;font-size:16px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+  .field{width:100%;font:inherit;font-size:20px;padding:15px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);outline:none}
+  .field:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,74,58,.12)}
+  .btn{display:block;margin:16px auto 0;font:inherit;font-weight:600;font-size:17px;letter-spacing:.2em;text-transform:uppercase;
+    background:var(--accent);color:#fff;border:0;border-radius:10px;padding:15px 34px;cursor:pointer}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);padding:11px 22px;font-size:15px}
+  .results{list-style:none;margin:14px 0 0;padding:0}
+  .results li{margin:0}
+  .results button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;
+    font:inherit;font-size:20px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 16px;margin-bottom:8px;cursor:pointer;color:var(--ink)}
+  .results button:active{background:#f3eee4}
+  .results .tag{font-size:16px;color:var(--accent);font-weight:600;white-space:nowrap}
+  .hint{text-align:center;color:var(--muted);font-size:17px;margin-top:14px}
+  .hint.err{color:#8a3b2e}
+  .result{display:none;text-align:center}
+  .who{font-size:22px;color:var(--muted);margin:0}
+  .big{font-size:74px;line-height:1;margin:2px 0 0;color:var(--accent);font-weight:600}
+  .big small{display:block;font-size:16px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);font-weight:500;margin-bottom:4px}
+  .map{position:relative;width:100%;margin:20px 0 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+  .stage{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+  .stage img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+  .mark{position:absolute;transform:translate(-50%,-50%);border-radius:50%;
+    background:rgba(179,138,60,.28);border:3px solid #c0392b;box-shadow:0 0 0 0 rgba(192,57,43,.55);animation:pulse 1.8s infinite}
+  .mark.oval{border-radius:999px}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(192,57,43,.55)}70%{box-shadow:0 0 0 26px rgba(192,57,43,0)}100%{box-shadow:0 0 0 0 rgba(192,57,43,0)}}
+  .legend{font-size:16px;color:var(--muted);margin:0 0 4px}
+  .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  footer{margin-top:auto;padding-top:28px;text-align:center;color:var(--muted);font-size:15px;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="script">Encuentra tu mesa</p>
+    <h1>Bienvenidos</h1>
+    <hr>
+  </header>
+
+  <main>
+    <section id="search">
+      <p class="label">Escribe tu nombre</p>
+      <form id="form" autocomplete="off">
+        <input id="q" class="field" type="text" placeholder="Nombre o apellido" enterkeyhint="search" autocapitalize="words" spellcheck="false" aria-label="Tu nombre">
+        <button class="btn" type="submit">Buscar mesa</button>
+      </form>
+      <ul id="list" class="results"></ul>
+      <p id="msg" class="hint"></p>
+    </section>
+
+    <section id="result" class="result">
+      <p class="who" id="who"></p>
+      <p class="big" id="big"></p>
+      <div class="map" id="map">
+        <div class="stage" id="stage">
+          <img id="plan" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Plano del salón">
+          <div class="mark" id="mark"></div>
+        </div>
+      </div>
+      <p class="legend" id="legend">El círculo rojo marca tu mesa en el salón.</p>
+      <p class="legend" id="nopos" style="display:none;margin-top:18px">Tu mesa te espera en el salón. Si necesitas ayuda para ubicarla, pregunta al personal.</p>
+      <div class="actions">
+        <button class="btn ghost" id="zoom" type="button">Ver plano completo</button>
+        <button class="btn ghost" id="again" type="button">Buscar otra persona</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>¡Que lo pasen increíble!</footer>
+</div>
+
+<script>
+// [nombre, mesa]
+const GUESTS = [["Victoria Abusleme y Juan Undurraga", 5], ["Rodrigo Acevedo y María Urruticoechea", 39], ["Catalina Achondo y Felipe Pizarro", 5], ["Ignacio Achondo y Rosario Salas", 24], ["Rafael Acuña y Macarena Abarca", 22], ["Gerardo Álamos y Patricia Larraín", 32], ["Alberto Allende", 21], ["José Tomás Allende", 21], ["Francisca Allende", 33], ["Alberto Allende Jr y Margarita Lackington", 43], ["José Ignacio Allende", 43], ["Antonio Allende y Javiera Gutiérrez", 44], ["Francisco Allende y Cristina Blom", 44], ["Benjamín Alliende Jr y Sofía Vial", 10], ["Benjamín Alliende y Gloria Ruiz-Tagle", 10], ["Mauricio Alliende y María del Pilar Covarrubias", 21], ["Bernardita Alliende y Domingo Grez", 29], ["Francisca Alliende y Jaques Pollet", 29], ["María Ignacia Alliende y Acompañante", 31], ["Ignacio Álvarez", 37], ["Tomás Álvarez", 1], ["Guillermo Amunátegui y Agustina Maass", 2], ["Carlos Anwandter y Magdalena Astaburuaga", 31], ["Carolina Ariztía", 11], ["Conrado Ariztía y Yuriko Mabe", 20], ["Cristina Ariztía", 26], ["Enrique Ariztía y Angélica Uriarte", 26], ["Angélica Ariztía", 28], ["Dominga Ariztía", 28], ["Gloria Arnolds", 13], ["Diego Arnolds y María Jesús Paci", 29], ["Clemente Arnolds y Isidora Tocornal", 31], ["Cristián Arnolds Jr y Acompañante", 31], ["Cristián Arnolds y Alejandra Díaz", 34], ["María José Arteaga y Rosario Hurtado", 8], ["Raúl Arteaga y Lorena Valencia", 19], ["Juan Pablo Artigas y Francisca Avilés", 11], ["Cristián Astaburuaga Jr y María José Del Sante", 10], ["Cristián Astaburuaga y María Paz Ruiz-Tagle", 13], ["Francisco Astaburuaga y María Ferrari", 29], ["Andrés Astaburuaga y Emilia Sabag", 31], ["Felipe Baeza y Macarena Honorato", 12], ["Mauricio Baeza y Javiera Zúñiga", 14], ["Darío Barros y Ana María Silva", 16], ["Hugo Bello y Andrea Echave", 17], ["Marcelo Bolelli y Francisca del Río", 11], ["Ana Bovone", 8], ["José Manuel Brañes Farren y Sandra De Pinto", 19], ["Melva Briceño", 0], ["Álvaro Cárcamo y Acompañante", 4], ["Alonso Carvajal y Soledad Boassi", 37], ["Noelia Casadido", 8], ["Matías Castillo y Sra", 16], ["Verónica Castillo", 20], ["Alfonso Castillo y María Luisa Izquierdo", 27], ["José Gabriel Cerda y Mónica Ruiz-Tagle", 10], ["Rosario Cerda", 28], ["Benjamín Cerda", 30], ["Cristóbal Cerda", 30], ["José Gabriel Cerda Jr", 30], ["Toya Cereceda", 20], ["Tomás Coello y Paloma Croxatto", 1], ["Annamaria Conte", 21], ["Julita Cordero y Juan Bravo", 3], ["Pablo Córdova y Carolina Tocornal", 36], ["Sebastián De Aguirre y Juanita Correa", 11], ["Francine De Heeckeren y Acompañante", 8], ["Rosemarie De Heeckeren y Andrés Covarrubias", 8], ["Felipe De Heeckeren y Rose Marie Nordheimer", 23], ["Sofía De la Fuente y Acompañante", 5], ["José Pedro De La Fuente y Paulina Calleja", 22], ["Maximiliano Decombe y Elisa Sierralta", 1], ["Vicente Díaz y José Guarda", 1], ["Carola Domínguez", 12], ["Gonzalo Domínguez y Gabriela Seghesio", 42], ["Alfonso Donoso y Margarita Allende", 21], ["Benjamín Donoso y Francisca Ferrer", 43], ["Nicolás Donoso y Valentina Ritchie", 43], ["Patricio Downey y Marcela Pita Fuenzalida", 12], ["Adrián Ejsmentewicz y Victoria Feres", 15], ["Cristián Elgueta y Acompañante", 34], ["Robert Ellsworth y Trinidad Donoso", 44], ["Carola Espina y Acompañante", 15], ["Raimundo Fernández y María Angélica Larraín", 13], ["María Olga Fernández y Hugo Zamorano", 33], ["Cristián Fernández y Alejandra Gana", 35], ["Jorge Fernández y Maribel De la Cruz", 38], ["Juan Manuel Gálmez y Ana María de la Jara", 11], ["María Gangler", 23], ["Fernando García y Catalina Ariztía", 0], ["Arturo García y Acompañante", 2], ["Rodrigo García y Kena Rivera", 25], ["Mario Gazitúa y María Angélica Concha", 34], ["Sebastián Gelmi y Rosario Serra", 42], ["Dominga González y Joaquín Fernández", 5], ["Isidora González y Tomás Fuentes", 6], ["Florencia González y Nicolás Rojas", 9], ["Paula Mariana González", 12], ["Francisco González y Graciela Díaz", 22], ["Gonzalo Grebe y Magdalena Errázuriz", 36], ["Francisca Guzmán y Acompañante", 6], ["Nicolás Guzmán y Catalina Salinas", 33], ["Felipe Hernández", 17], ["Cristián Hernández y Sasha Vargas", 38], ["Alicia Hewstone y Bruno Caprile", 5], ["Alejo Holzer y Carolina Agrest", 42], ["Francisco Hurtado y Alejandra Casanegra", 25], ["Felipe Hurtado y Nicole Cetti", 32], ["Francisca Hurtado", 32], ["Magdalena Hurtado", 32], ["Andrés Ilabaca y Marcela Manzanares", 13], ["Pablo Izquierdo y Sofía Blanco", 7], ["Rodrigo Izquierdo y Victoria Bascuñán", 7], ["Tomás Izquierdo y María José Cox", 7], ["Agustín Izquierdo y Luz María Rodríguez", 27], ["Isolina Jara", 0], ["Rodrigo Joglar", 36], ["Jorge Jorquera y Javiera Leiva", 4], ["Jacinta Larraín y Acompañante", 3], ["Cristián Larraín", 13], ["Macarena Larraín y Sergio Correa", 32], ["Cristián Larraín y Bernardita Irarrázabal", 34], ["Luis Hernán Lecaros y Isabel Barros", 16], ["Rafael Lecaros y María Elena Arteaga", 19], ["Ruperto Lecaros y Solange Perey", 25], ["Juan Gabriel Lira y María Paz Salinas", 35], ["Sebastián Lira y Acompañante", 37], ["Roberto Loenher y Carolina Hansen", 34], ["Ximena López y José Ramón Sanz", 9], ["Joaquín Maass", 2], ["Santiago Maass y Acompañante", 2], ["José Miguel Maass y Rosario González", 19], ["Vanessa Mac Aullife y Acompañante", 27], ["Alejandro Mackenna y María Elisa Salinas", 35], ["David Maeakin y Carolina Pereira", 18], ["Renzo Marinetti y Jessica Contreras", 39], ["Cristián Martínez y Carola Reyes", 12], ["Francisco Matthews y Paz Palacios", 22], ["Jorge Merino", 13], ["Pablo Millán y Débora Palma", 39], ["Daniela Millanguir y Franco Ortiz", 4], ["Magdalena Miquel y Acompañante", 9], ["Marko Mladineo Jeffs y Sofía Nome", 6], ["Eric Monardes y Tammy Torres", 4], ["Raúl Monsalve y Maricel Hernández", 18], ["Ángela Montes y Acompañante", 6], ["Rafael Montes y Bernardita Aguirre", 33], ["Emilio Moreno y Helena Maraboli", 15], ["Martín Mujica y Inés Urzúa", 38], ["Alejandro Murillo y Amelia Mac Aullife", 27], ["Marko Musiate y Paulina Vargas", 42], ["Santiago Muzzo y Verónica Araus", 36], ["Rodrigo Nazer y Elisa Mac Aullife", 27], ["José Ignacio Necochea y Daniela Infante", 37], ["Lois Nordheimer", 20], ["Alejandro Nordheimer", 23], ["Federico Nordheimer y Señora", 23], ["Félix Nordheimer", 28], ["Joaquín Nordheimer", 28], ["Victoria Nordheimer", 28], ["Paulo Núñez y Carolina", 38], ["Hernán Oddo y Acompañante", 1], ["Matías Offredi y Antonia Donoso", 44], ["Liliana Orellana y José Fernández", 9], ["Trinidad Ossa y José Ghivarello", 3], ["Juan Carlos Ovalle y Karina Arancibia", 39], ["Bárbara Parodi y César Vásquez", 4], ["María Jesús Pérez y Acompañante", 6], ["Teresita Pérez", 18], ["Florencia Pino y Tomás Godoy", 5], ["Juan Enrique Pino y Francisca Errázuriz", 24], ["Felipe Raby y Macarena Pérez", 16], ["Gonzalo Ramírez y Cristina Larraín", 26], ["Mauricio Ramírez y Francisca Ariztía", 26], ["Juan Carlos Ratto y Catherine Santibáñez", 39], ["José Miguel Ried y María Trinidad Gana", 35], ["Gustavo Ríos y María Teresa Barros", 16], ["Domingo Romero y Ximena Zúñiga", 20], ["Andrés Roessler y Isabel Larraín", 26], ["Anita Rosales y Juan Antonio Sánchez", 15], ["Paulo Rosales y María Soledad Correa", 33], ["Catalina Ruiz-Tagle y Tomás Montes", 0], ["María Jesús Ruiz-Tagle y Clemente Matthews", 0], ["Pablo Ruiz-Tagle y Fernanda Ariztía", 0], ["Pablo Ruiz-Tagle y Macarena Allende", 0], ["Santiago Ruiz-Tagle y Esperanza Vergara", 0], ["Teresita Ruiz-Tagle y Mijal Neiman", 0], ["Luis Ruiz-Tagle y Pilar Ebel", 13], ["Jaime Ruiz-Tagle y Paola Muñoz", 23], ["Florencia Ruiz-Tagle", 28], ["Victoria Ruiz-Tagle", 28], ["Juan Ignacio Ruiz-Tagle y Acompañante", 29], ["Nicolás Ruiz-Tagle y Acompañante", 29], ["Magdalena Ruiz-Tagle", 30], ["María José Ruiz-Tagle", 30], ["Sebastián Ruiz-Tagle Jr", 30], ["Trinidad Ruiz-Tagle", 30], ["Sebastián Ruiz-Tagle y Magdalena Berguesio", 34], ["Roque Sáenz y Paulina Esposito", 20], ["Rodrigo Sáez y Emiliana Anguitas", 37], ["Manuel Santa Cruz y Trinidad Concha", 1], ["Francisco Santa Cruz y Inés Arnolds", 32], ["Cristián Saphore y Macarena Schuster", 32], ["May Sepúlveda y María Paz Astaburuaga", 10], ["Felipe Sepúlveda y Valentina Riveros", 38], ["Andrea Solari y Acompañante", 6], ["María José Spencer y Ignacio Bascuñán", 18], ["Teresita Stanke y Vicente", 3], ["Francisca Steinmetz", 3], ["Francisco Suric y Paula Gana", 33], ["Rodrigo Torrealba y Macarena Ariztía", 23], ["Gonzalo Undurraga y Bernardita Salas", 36], ["Sergio Ureta y Cota Izquierdo", 7], ["Alonso Uribe y Carmen Soberón", 19], ["Rodrigo Valente y Isabel Torres", 25], ["Cornelis Van der Hulst y Ariela Vio", 18], ["Cristián Vargas y María José Castañeda", 2], ["Sofía Vargas", 2], ["Cristián Vargas y Luz Vias", 14], ["Juan Eduardo Vargas y Macarena Braun", 37], ["Carolina Vias", 0], ["Rodrigo Vicuña y Margarita Salinas", 11], ["Carlos Vidal y Paulette Boisset", 17], ["Klaus Von Storch y Annie Fiebig", 17], ["Trinidad Zavala y Francisco Urzúa", 3], ["Ximena Zavala", 21], ["Nicolás Zúñiga y Acompañante", 2], ["Francisca Zúñiga", 14], ["Gonzalo Zúñiga y Claudia Ostermann", 14], ["Luz Zúñiga", 20], ["Pablo Zúñiga y Mauge Arro", 24], ["Roberto Zúñiga y Esperanza Villar", 24]];
+// Centro de cada mesa en el plano, como fracción (x, y) de la imagen original 1932 x 1735.
+const W0 = 2276, H0 = 1602;
+const POS = {};
+
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const DATA = GUESTS.map(([n,m]) => ({n, m, k: norm(n).split(' ')}));
+
+const $ = id => document.getElementById(id);
+const q=$('q'), list=$('list'), msg=$('msg');
+
+function search(text){
+  const toks = norm(text).split(' ').filter(Boolean);
+  if(!toks.length) return [];
+  return DATA.filter(g => toks.every(t => g.k.some(w => w.startsWith(t))))
+             .sort((a,b)=> a.n.localeCompare(b.n,'es'));
+}
+const label = m => m===0 ? 'Mesa de novios' : 'Mesa ' + m;
+
+function render(){
+  list.innerHTML=''; msg.textContent=''; msg.className='hint';
+  const text=q.value;
+  if(norm(text).length<2) return;
+  const r = search(text);
+  if(!r.length){ msg.textContent='No encontramos ese nombre. Prueba solo con tu apellido o busca el nombre de quien te invitó.'; msg.className='hint err'; return; }
+  r.slice(0,8).forEach(g=>{
+    const li=document.createElement('li'), b=document.createElement('button');
+    b.type='button';
+    b.innerHTML='<span></span><span class="tag"></span>';
+    b.children[0].textContent=g.n; b.children[1].textContent=label(g.m);
+    b.onclick=()=>show(g);
+    li.appendChild(b); list.appendChild(li);
+  });
+  if(r.length>8){ msg.textContent='Hay más resultados: escribe tu nombre completo.'; }
+  else if(r.length>1){ msg.textContent='Toca tu nombre para ver tu mesa.'; }
+}
+q.addEventListener('input', render);
+$('form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const r=search(q.value);
+  if(r.length===1) show(r[0]); else render();
+  q.blur();
+});
+
+// ---- Mapa ----
+let cur=null, zoomed=true;
+function layout(){
+  if(!cur || !POS[cur.m]) return;
+  const map=$('map'), stage=$('stage');
+  const W=map.clientWidth, ratio=H0/W0;
+  const Hb=Math.round(W*(zoomed?0.82:ratio));
+  map.style.height=Hb+'px';
+  const s = zoomed ? 3.2 : 1;
+  const w=W*s, h=W*ratio*s;
+  stage.style.width=w+'px'; stage.style.height=h+'px';
+  const [fx,fy]=POS[cur.m];
+  let tx=W/2-fx*w, ty=Hb/2-fy*h;
+  tx=Math.min(0,Math.max(W-w,tx)); ty=Math.min(0,Math.max(Hb-h,ty));
+  stage.style.transform=`translate(${tx}px,${ty}px)`;
+  const mk=$('mark'); mk.style.left=(fx*100)+'%'; mk.style.top=(fy*100)+'%';
+  const [,, mw, mh]=POS[cur.m];
+  const oval = (mh*H0)/(mw*W0) < 0.85;
+  mk.className='mark'+(oval?' oval':'');
+  mk.style.width=mw+'%'; mk.style.height=mh+'%';
+  $('zoom').textContent = zoomed ? 'Ver plano completo' : 'Acercar a mi mesa';
+}
+function show(g){
+  cur=g; zoomed=true;
+  const hasPos = !!POS[g.m];
+  $('map').style.display = hasPos ? '' : 'none';
+  $('zoom').style.display = hasPos ? '' : 'none';
+  $('legend').style.display = hasPos ? '' : 'none';
+  $('nopos').style.display = hasPos ? 'none' : 'block';
+  $('search').style.display='none'; $('result').style.display='block';
+  $('who').textContent=g.n;
+  $('big').innerHTML = g.m===0 ? '<small>Tu lugar</small>Mesa de novios' : '<small>Tu mesa</small>' + g.m;
+  if(g.m===0) $('big').firstChild.nextSibling.parentNode.style.fontSize='46px'; else $('big').style.fontSize='';
+  // sin transición en la primera pintura
+  const st=$('stage'); st.style.transition='none'; layout(); void st.offsetWidth; st.style.transition='';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('zoom').onclick=()=>{zoomed=!zoomed; layout();};
+$('again').onclick=()=>{
+  cur=null; $('result').style.display='none'; $('search').style.display='block';
+  q.value=''; list.innerHTML=''; msg.textContent=''; q.focus();
+};
+window.addEventListener('resize', layout);
+</script>
+</body>
+</html>
